@@ -39,3 +39,20 @@ This project solves these operational burdens by deploying a web application usi
 | **AWS Fargate** | The serverless compute engine for containers. It removes the need to manage underlying EC2 servers. |
 | **Application Load Balancer** | Distributes incoming HTTP traffic across multiple container targets to ensure high availability. |
 | **Amazon VPC** | Provides the isolated network environment, including public subnets for the ALB and routing to the internet. |
+
+## 5. High Availability & Networking
+
+*   **Desired Tasks = 2:** The ECS Service was configured to run two copies of the container simultaneously, so if one crashes or is deemed unhealthy, the Service immediately provisions a replacement.
+*   **Load Balancing:** The ALB routes traffic only to healthy containers and users are never exposed to a dead server.
+*   **Security Boundaries:** 
+    *   An **ALB Security Group** was configured to only allow inbound HTTP (port 80) from the internet.
+    *   A **Container Security Group** was also configured to only allow inbound traffic from the ALB's Security Group ensuring that the containers are never directly accessible from the public internet.
+
+## 6. Challenges & Troubleshooting (Lessons Learned)
+
+*   **The Missing Route Table (ECS Deployment Failure):** Initially, the ECS tasks failed to deploy. I forgot to add a route to the internet through the Internet Gateway (IGW) on the route table. Fargate requires this outbound internet access to successfully reach out and pull the container image from ECR.
+*   **The HTTPS Timeout:** After setting up everything, I tried accessing the ALB via https:// which resulted in a timeout. The Security Group and ALB Listener were only configured for http (Port 80) so my https request was dropped at the Security Group before it reached the load balancer. 
+
+## 7. Real-World Value & Next Steps
+*   **Cost Efficiency:** Fargate's pay-as-you-go model eliminates the cost of idle servers. You are billed only for the vCPU and RAM resources consumed while the containers are running.
+*   **Future Scalability:** If this application experienced a sudden traffic spike, the next step would be to implement **ECS Service Auto Scaling** (Application Auto Scaling). This would automatically increase the desired task count based on metrics like CPU utilization or ALB Request Count, and scale down when traffic subsides.
